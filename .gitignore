@@ -1,0 +1,18 @@
+# trained GRU drafters are downloaded (scripts/download_weights.py), not committed
+assets/*/gru-drafter.safetensors
+assets/*/*.pt
+
+__pycache__/
+*.nbi
+*.nbc
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+*.log
+
+# a local OSWorld checkout and the results of examples/run_osworld.py
+/OSWorld/
+/results/

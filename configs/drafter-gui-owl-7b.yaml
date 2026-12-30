@@ -1,0 +1,45 @@
+# EchoTree drafter for GUI-Owl-7B (mPLUG/GUI-Owl-7B-Desktop-RL).
+# The trained files are described in assets/README.md; paths are relative to this file.
+version: 1
+name: echotree-gui-owl-7b
+
+target:
+  model: mPLUG/GUI-Owl-7B-Desktop-RL
+  revision: 87ba5f0335cf5ecfeebbda7e2c1222e66cd49e45
+  tokenizer_sha256: 6d99302f6c0eedc3fe59d3a68811eb3200f43b9cfc17efca04f46ff165d53cbf   # ties the acceptance rates to the tokenizer
+  max_model_len: 32768
+  stop_token_ids: [151643, 151645]
+
+draft:
+  num_draft_tokens: 15            # nodes of the speculation tree besides the root: one 16-position pass
+
+echo:                             # drafting from intra-task history (earlier responses of the same task)
+  enabled: true
+  max_episodes: 64                # episodes kept, least recently used first out
+  max_episode_tokens: 1048576     # response tokens kept per episode
+
+mix:
+  echo_prefix_nodes: 8            # intra-task nodes placed before the GRU chain
+
+gru:                              # drafting from cross-task history (the trained GRU drafter)
+  enabled: true                   # false: intra-task drafting only (no gru and shortlist files)
+  chain_length: 4                 # tokens of the GRU's continuation chain
+  num_alternatives: 64            # ranked choices for the first token
+  mode: stream
+  cuda_graph: true
+  batched: true                   # one GRU forward for all requests of a pass (max_num_seqs > 1)
+
+artifacts:
+  acceptance_rates:
+    path: ../assets/gui-owl-7b/acceptance-rates.npz
+    sha256: 5d58ebe9ea344fffc2be8178798c0fa2c566127e64a7949dab80e612ff534ed1
+    table_sha256: bdc67b1aa74bbb9cd66e1ea0c8532c0199e1d470e9c8b2dc3d8365d5ac118211
+  pass_costs:
+    path: ../assets/pass-costs.json
+    sha256: 8f264f2f49a97bb3353d35218be13a7cdee5626a52f89a80444a4f6add783120
+  gru:
+    path: ../assets/gui-owl-7b/gru-drafter.safetensors
+    sha256: 23899b22112b8d46520aea38a0e1312410a1dd3c801e506a1d088eec8291e303
+  shortlist:
+    path: ../assets/gui-owl-7b/shortlist.json
+    sha256: b8a259d76065a366e36024d175b94ce2a35ac1459870cd1f54a9654aab99fbd3

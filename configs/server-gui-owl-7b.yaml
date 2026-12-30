@@ -1,0 +1,46 @@
+# EchoTree server for GUI-Owl-7B:   python -m echotree.server --config configs/server-gui-owl-7b.yaml
+version: 1
+model: mPLUG/GUI-Owl-7B-Desktop-RL                 # or a local path (--model)
+served_model_name: gui-owl-7b
+drafter_config: drafter-gui-owl-7b.yaml   # relative to this file
+
+engine:                              # keyword arguments of vllm.LLM
+  revision: 87ba5f0335cf5ecfeebbda7e2c1222e66cd49e45
+  mm_processor_kwargs: {min_pixels: 3136, max_pixels: 10035200}
+  generation_config: vllm            # sampling settings come from each request
+  dtype: bfloat16
+  max_model_len: 32768
+  max_num_seqs: 1                    # requests verified together per pass (--max-num-seqs)
+  max_num_batched_tokens: 4096
+  gpu_memory_utilization: 0.82       # on a 24 GB GPU use: --engine kv_cache_memory_bytes=4294967296
+  seed: 0
+  enable_prefix_caching: true
+  mm_processor_cache_gb: 1
+  limit_mm_per_prompt: {image: 2}
+  disable_log_stats: false
+  attention_backend: FLASH_ATTN      # resolves to EchoTree's tree attention backend
+  attention_config: {flash_attn_version: 2}
+  distributed_executor_backend: uni
+  async_scheduling: false
+  compilation_config: {cudagraph_mode: FULL_AND_PIECEWISE}
+  # vLLM's speculative-decoding slot with 15 draft tokens; EchoTree's proposer takes the n-gram proposer's place
+  # (the two prompt_lookup values belong to that slot and are not used)
+  speculative_config: {method: ngram, num_speculative_tokens: 15, prompt_lookup_min: 2, prompt_lookup_max: 2}
+
+environment:                         # applied before torch and vLLM are imported
+  VLLM_ENABLE_V1_MULTIPROCESSING: "0"
+  VLLM_USE_V2_MODEL_RUNNER: "0"
+  VLLM_NO_USAGE_STATS: "1"
+  DO_NOT_TRACK: "1"
+  VLLM_HOST_IP: 127.0.0.1
+  GLOO_SOCKET_IFNAME: lo
+  NCCL_SOCKET_IFNAME: lo
+  VLLM_LOGGING_LEVEL: WARNING
+  OMP_NUM_THREADS: "1"
+  MKL_NUM_THREADS: "1"
+  OPENBLAS_NUM_THREADS: "1"
+  NUMBA_NUM_THREADS: "1"
+
+warmup:                              # short calls on a synthetic screen before the first request
+  calls: 2
+  max_tokens: 128

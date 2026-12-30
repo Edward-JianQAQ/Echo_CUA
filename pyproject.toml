@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "echocua"
+version = "0.1.0"
+description = "EchoCUA: lossless speculation on tokens and screenshots for computer-use agents (EchoTree + EchoWait)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "Apache-2.0"}
+authors = [
+    {name = "Xiangru Jian"}, {name = "Zhiang Wu"}, {name = "Lingwei Gu"},
+    {name = "Wei Pang"}, {name = "Jimmy Lin"}, {name = "Hong Zhang"},
+]
+keywords = ["computer-use agents", "speculative decoding", "vLLM", "OSWorld"]
+dependencies = ["numpy", "pillow"]
+
+[project.optional-dependencies]
+server = ["vllm==0.19.0", "numba>=0.61", "pyyaml", "safetensors", "huggingface_hub"]
+echowait = ["httpx>=0.27", "openai>=1.40"]
+train = ["torch", "numba>=0.61", "pyyaml", "safetensors", "transformers>=4.57"]
+test = ["pytest"]
+
+[project.urls]
+Repository = "https://github.com/Edward-JianQAQ/Echo_CUA"
+Paper = "https://arxiv.org/abs/2612.47105"
+
+[tool.setuptools.packages.find]
+include = ["echotree*", "echowait*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

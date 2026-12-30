@@ -1,0 +1,45 @@
+# EchoTree drafter for OpenCUA-7B (xlangai/OpenCUA-7B).
+# The trained files are described in assets/README.md; paths are relative to this file.
+version: 1
+name: echotree-opencua-7b
+
+target:
+  model: xlangai/OpenCUA-7B
+  revision: a2efb7d2b104d477a4a2666a357e79550a28aafc
+  tokenizer_sha256: 953bbf808e586af80f70c1f3601e101c166fb8578e99626cbba4604d10c6d4c8   # ties the acceptance rates to the tokenizer
+  max_model_len: 32768
+  stop_token_ids: [151644]
+
+draft:
+  num_draft_tokens: 15            # nodes of the speculation tree besides the root: one 16-position pass
+
+echo:                             # drafting from intra-task history (earlier responses of the same task)
+  enabled: true
+  max_episodes: 64                # episodes kept, least recently used first out
+  max_episode_tokens: 1048576     # response tokens kept per episode
+
+mix:
+  echo_prefix_nodes: 8            # intra-task nodes placed before the GRU chain
+
+gru:                              # drafting from cross-task history (the trained GRU drafter)
+  enabled: true                   # false: intra-task drafting only (no gru and shortlist files)
+  chain_length: 4                 # tokens of the GRU's continuation chain
+  num_alternatives: 64            # ranked choices for the first token
+  mode: stream
+  cuda_graph: true
+  batched: true                   # one GRU forward for all requests of a pass (max_num_seqs > 1)
+
+artifacts:
+  acceptance_rates:
+    path: ../assets/opencua-7b/acceptance-rates.npz
+    sha256: 1c77379b3a3c86bf507047f4fd3b4b76d3724db9b6e6a0d3f5c41baf292e6dba
+    table_sha256: 9cf887370bc52d8d1b28beeba9b20de62c5c457185065b1d975b9a701461f5b4
+  pass_costs:
+    path: ../assets/pass-costs.json
+    sha256: 8f264f2f49a97bb3353d35218be13a7cdee5626a52f89a80444a4f6add783120
+  gru:
+    path: ../assets/opencua-7b/gru-drafter.safetensors
+    sha256: afdb03c887a8c115baba777d77e41ba224772ba8525f8f9806728ee51ce6fa57
+  shortlist:
+    path: ../assets/opencua-7b/shortlist.json
+    sha256: 7c99d0b152cae6e73a2429bef0cb3700a42bd9ea1cd0de40071f186ceed0c191
