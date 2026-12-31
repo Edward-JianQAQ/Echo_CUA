@@ -1,55 +1,54 @@
 # EchoCUA
 
-Code for **EchoCUA: Accelerating Computer-Use Agents with Lossless Speculation on Tokens and Screenshots**
-([arXiv:2612.47105](https://arxiv.org/abs/2612.47105)).
+<h3 align="center">
+  Accelerating Computer-Use Agents with Lossless Speculation on Tokens and Screenshots
+</h3>
 
-A computer-use agent (CUA) alternates between multimodal LLM calls and waits for the GUI to update after each
-action. EchoCUA accelerates both, without changing what the model outputs:
+<p align="center">
+  <a href="https://arxiv.org/abs/2612.47105"><b>Paper</b></a> ·
+  <a href="https://huggingface.co/HideOnBush/EchoCUA"><b>GRU Weights</b></a> ·
+  <a href="#quick-start"><b>Quick Start</b></a> ·
+  <a href="#osworld-with-the-official-agents"><b>OSWorld</b></a> ·
+  <a href="#using-your-own-model"><b>Training</b></a> ·
+  <a href="#citation"><b>Citation</b></a>
+</p>
 
-- **EchoTree** (inside the serving engine) speeds up decoding. At every decoding step it drafts candidate tokens
-  from the earlier responses of the same task (training-free retrieval) and from a small GRU trained on the
-  model's own trajectories on other tasks, merges them into one 15-node speculation tree, and lets the target
-  model verify the whole tree in a single forward pass. A draft token is accepted only if it is the token the
-  model would have produced itself.
-- **EchoWait** (in the agent loop) puts the post-action wait to work. It releases the next screenshot as soon as
-  the screen has settled, and meanwhile prefills the shared prompt prefix, starts inference early on candidate
-  screenshots, keeps a trial only if the released screenshot is identical to the one it ran on, and recycles the
-  tokens of cancelled trials as drafts.
+<p align="center">
+  <a href="https://arxiv.org/abs/2612.47105"><img alt="arXiv 2612.47105" src="https://img.shields.io/badge/arXiv-2612.47105-B31B1B.svg"></a>
+  <a href="https://huggingface.co/HideOnBush/EchoCUA"><img alt="GRU weights on Hugging Face" src="https://img.shields.io/badge/Hugging%20Face-GRU%20weights-FFD21E.svg"></a>
+  <a href="pyproject.toml"><img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB.svg"></a>
+  <a href="configs/"><img alt="vLLM 0.19.0" src="https://img.shields.io/badge/vLLM-0.19.0-147D64.svg"></a>
+  <a href="LICENSE"><img alt="Apache 2.0 license" src="https://img.shields.io/badge/License-Apache%202.0-blue.svg"></a>
+</p>
 
-In the paper's experiments on OSWorld and MobileWorld, EchoCUA decodes 1.55–3.09× as fast as autoregressive
-decoding and cuts end-to-end task time by 39.7–53.8% while preserving task success.
+**EchoCUA** speeds up computer-use agents by starting inference while the screen updates and verifying
+multiple candidate tokens in one model pass. Across OSWorld and MobileWorld, the
+[paper](https://arxiv.org/pdf/2612.47105) reports **1.55–3.09× decoding speedups** and
+**39.7–53.8% shorter end-to-end task times** relative to autoregressive decoding.
 
-EchoTree is lossless by design. Run-time non-determinism of GPU serving (for example, a floating-point
-reduction order that changes with kernel compilation across server starts) can still flip near-tied token
-choices, so even two autoregressive runs on identical prompts can diverge; the paper measures EchoTree against
-this run-to-run variation.
+<p align="center">
+  <a href="assets/pipeline.png"><img src="assets/pipeline.png" width="100%" alt="EchoCUA pipeline. EchoWait starts inference on candidate screenshots and recycles cancelled output. EchoTree combines retrieved and GRU-generated drafts for verification by the target model."></a>
+</p>
 
-This repository contains the EchoTree server (an OpenAI-compatible server built on vLLM), the EchoWait client
-library with adapters for the official OSWorld agents, the trained drafter files for OpenCUA-7B and GUI-Owl-7B,
-and the code to build the drafter files for another model.
+- **[EchoWait](echowait/) · Between calls.** While the GUI updates, EchoWait prefills the shared prompt
+  prefix and starts inference on candidate screenshots. It keeps a trial only if its prompt matches the
+  released prompt exactly. Tokens from cancelled trials become drafts for the next call.
+- **[EchoTree](echotree/drafter/) · Within a call.** EchoTree retrieves text from earlier responses in
+  the same task and combines it with predictions from a small GRU trained on other tasks. The target model
+  verifies the resulting 15-node tree in one forward pass.
 
-## Contents
-
-| Path | What |
-|---|---|
-| `echotree/drafter/` | Draft construction: intra-task retrieval, the GRU drafter, the hybrid speculation tree. |
-| `echotree/vllm/` | vLLM 0.19 integration: tree attention, single-pass tree verification, KV-cache compaction. |
-| `echotree/server/` | OpenAI-compatible server, with the trial protocol EchoWait uses. |
-| `echotree/train/` | Builds the acceptance rates and trains the GRU drafter from a model's own trajectories. |
-| `echowait/` | Adaptive visual stabilization, context prefill, speculative early inference; OSWorld adapters. |
-| `configs/` | Server and drafter configurations of the supported models. |
-| `assets/` | Trained drafter files (see `assets/README.md`). |
-| `examples/` | A quick-start client and an OSWorld runner. |
-| `tests/` | Unit tests (CPU only). |
+This release includes the [vLLM server](echotree/server/), [OSWorld adapters](echowait/osworld/),
+[trained drafters](assets/README.md), and [training code](echotree/train/) for the models below.
+The [paper](https://arxiv.org/abs/2612.47105) covers additional models and benchmarks.
 
 ## Supported models
 
-| Model | Hugging Face id | Server config |
+| Model | Hugging Face checkpoint | Server configuration |
 |---|---|---|
-| OpenCUA-7B | `xlangai/OpenCUA-7B` | `configs/server-opencua-7b.yaml` |
-| GUI-Owl-7B | `mPLUG/GUI-Owl-7B-Desktop-RL` | `configs/server-gui-owl-7b.yaml` |
+| OpenCUA-7B | [xlangai/OpenCUA-7B](https://huggingface.co/xlangai/OpenCUA-7B) | [OpenCUA config](configs/server-opencua-7b.yaml) |
+| GUI-Owl-7B | [mPLUG/GUI-Owl-7B-Desktop-RL](https://huggingface.co/mPLUG/GUI-Owl-7B-Desktop-RL) | [GUI-Owl config](configs/server-gui-owl-7b.yaml) |
 
-Both run on one NVIDIA GPU with 24 GB of memory or more.
+Both models run on a single NVIDIA GPU with at least 24 GB of memory.
 
 ## Installation
 
@@ -70,7 +69,7 @@ pip install -e ".[echowait]"                # EchoWait: numpy, pillow, httpx (an
 pip install -e ".[train]"                   # building the drafter files for another model
 ```
 
-## Quick start
+## Quick Start
 
 Start the server:
 
@@ -99,6 +98,11 @@ print(response.model_extra["echotree"])      # verification passes and engine se
 `examples/quickstart.py` is a complete script. EchoTree drafts for plain greedy requests (`temperature=0`,
 without penalties or output constraints); with `--sampled-verification` it also drafts for sampling requests.
 Any other request that the server accepts is decoded by vLLM as usual.
+
+**Output fidelity.** EchoTree is lossless by design. Run-time non-determinism of GPU serving (for example, a floating-point
+reduction order that changes with kernel compilation across server starts) can still flip near-tied token
+choices, so even two autoregressive runs on identical prompts can diverge. The paper measures EchoTree against
+this run-to-run variation.
 
 ### Several agents on one server
 
@@ -151,7 +155,11 @@ tasks, and without `--domain` all 100 run. Results are written in the layout of 
 `show_result.py` reads them. Every task folder also gets `echowait.jsonl`, one line per EchoWait event
 (captures, releases, prefills, trials). `--no-prefill` and `--no-speculative` switch context prefill and
 speculative trials off; `--model gui-owl-7b` runs the GUI-Owl agent against `configs/server-gui-owl-7b.yaml`.
-The adapters were run with OSWorld at commit `b138d34`.
+The adapters were tested with [OSWorld at `b138d34`](https://github.com/xlang-ai/OSWorld/tree/b138d34).
+The GUI-Owl adapter sets the repetition penalty to 1.0 to enable drafting.
+
+Use a separate `--result-dir` for each configuration. The runner skips tasks with an existing `result.txt`
+and reports the average only for scores collected in the current invocation.
 
 ### Your own agent loop
 
@@ -238,6 +246,20 @@ agent classes and run loops.
   year    = {2026}
 }
 ```
+
+## Repository layout
+
+| Path | What |
+|---|---|
+| `echotree/drafter/` | Draft construction: intra-task retrieval, the GRU drafter, the hybrid speculation tree. |
+| `echotree/vllm/` | vLLM 0.19 integration: tree attention, single-pass tree verification, KV-cache compaction. |
+| `echotree/server/` | OpenAI-compatible server, with the trial protocol EchoWait uses. |
+| `echotree/train/` | Builds the acceptance rates and trains the GRU drafter from a model's own trajectories. |
+| `echowait/` | Adaptive visual stabilization, context prefill, speculative early inference; OSWorld adapters. |
+| `configs/` | Server and drafter configurations of the supported models. |
+| `assets/` | Trained drafter files (see `assets/README.md`). |
+| `examples/` | A quick-start client and an OSWorld runner. |
+| `tests/` | Unit tests (CPU only). |
 
 ## License and acknowledgements
 
