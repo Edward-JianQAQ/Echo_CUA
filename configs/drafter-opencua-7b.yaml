@@ -25,9 +25,10 @@ gru:                              # drafting from cross-task history (the traine
   enabled: true                   # false: intra-task drafting only (no gru and shortlist files)
   chain_length: 4                 # tokens of the GRU's continuation chain
   num_alternatives: 64            # ranked choices for the first token
-  mode: stream
-  cuda_graph: true
-  batched: true                   # one GRU forward for all requests of a pass (max_num_seqs > 1)
+  mode: exact
+  context_window: 64              # sliding window over the latest response tokens
+  cuda_graph: false               # exact mode recomputes the window
+  batched: false                  # per-request GRU drafts, still verified together
 
 artifacts:
   acceptance_rates:

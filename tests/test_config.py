@@ -62,7 +62,7 @@ def test_shipped_configs_and_their_small_files():
         assert config.num_draft_tokens == 15 and config.max_model_len == 32768 and config.stop_token_ids
         assert config.use_echo and config.use_student and config.echo_prefix_nodes == 8
         assert (config.chain_length, config.num_alternatives, config.context_window) == (4, 64, 64)
-        assert config.student_mode == "stream" and config.student_cuda_graph and config.student_batched
+        assert config.student_mode == "exact" and not config.student_cuda_graph and not config.student_batched
         assert config.resume_chain and config.resume_memory
         for artifact in (config.prior, config.costs, config.shortlist):
             assert Path(artifact.path).is_absolute() and digest(artifact.path) == artifact.sha256, artifact.path
